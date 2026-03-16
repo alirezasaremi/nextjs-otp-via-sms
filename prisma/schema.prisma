@@ -2,18 +2,100 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
+}
+
+// ****************************************
+// ************* ENUMS ********************
+// ****************************************
+
+enum RoleCode {
+  SUPER_ADMIN
+  ADMIN
+  CUSTOMER
+}
+
+enum OtpStatus {
+  PENDING
+  VERIFIED
+  EXPIRED
+  FAILED
 }
 
 
+
+// ****************************************
+// ************* MODELS *******************
+// ****************************************
+
+
 model User {
-  id    String   @id @default(cuid())
-  phone String  @unique
-  name  String?
+  id        String   @id @default(cuid())
+  phone     String   @unique
+  roleId    String
+  role      Role     @relation(fields: [roleId], references: [id])
+
+  // Relations
+  refreshTokens RefreshToken[]
+  otpRequests   OtpRequest[]
+
   createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([roleId])
+}
+
+model Role {
+  id    String   @id @default(cuid())
+  code  RoleCode @unique
+  title String
+
+  users User[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model RefreshToken {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  tokenHash String
+  deviceId  String? 
+  userAgent String?  @db.Text
+  ip        String?
+
+  issuedAt  DateTime @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+
+model OtpRequest {
+  id        String    @id @default(cuid())
+  userId    String?
+  user      User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  phone     String
+  codeHash  String
+  status    OtpStatus @default(PENDING)
+
+  attempts  Int       @default(0)
+  ip        String?
+
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  verifiedAt DateTime?
+
+  @@index([phone])
+  @@index([status])
+  @@index([expiresAt])
 }
