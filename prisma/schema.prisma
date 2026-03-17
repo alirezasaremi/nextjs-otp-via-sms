@@ -1,23 +1,27 @@
 // This is your Prisma schema file,
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
   provider = "postgresql"
 }
 
-// ****************************************
-// ************* ENUMS ********************
-// ****************************************
+
+// ENUMS
+
 
 enum RoleCode {
   SUPER_ADMIN
   ADMIN
   CUSTOMER
 }
+
 
 enum OtpStatus {
   PENDING
@@ -26,12 +30,7 @@ enum OtpStatus {
   FAILED
 }
 
-
-
-// ****************************************
-// ************* MODELS *******************
-// ****************************************
-
+// MODELS
 
 model User {
   id        String   @id @default(cuid())
@@ -66,7 +65,7 @@ model RefreshToken {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   tokenHash String
-  deviceId  String? 
+  deviceId  String?
   userAgent String?  @db.Text
   ip        String?
 
@@ -77,7 +76,6 @@ model RefreshToken {
   @@index([userId])
   @@index([expiresAt])
 }
-
 
 model OtpRequest {
   id        String    @id @default(cuid())
