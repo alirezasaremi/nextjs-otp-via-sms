@@ -5,7 +5,16 @@ import nextTs from "eslint-config-next/typescript";
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
-  // Override default ignores of eslint-config-next.
+  {
+    plugins: {},
+    rules: {
+      //TypeScript Strictness
+      "@typescript-eslint/no-explicit-any": "warn",
+
+      //Production Safety
+      "no-console": process.env.NODE_ENV === "production" ? "warn" : "off",
+    },
+  },
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
