@@ -12,7 +12,7 @@ export type ApiSuccess<T> = {
 
 export type ApiError = {
   success: false;
-  error: string;
+  message: string;
   issue?: ZodIssue[];
 };
 

@@ -1,5 +1,6 @@
 import { ApiResponse } from "@/types/api";
-import axios, { AxiosRequestConfig } from "axios";
+import axios, { AxiosError, AxiosRequestConfig } from "axios";
+import { ApiClientError } from "./api-error";
 
 const axiosInstance = axios.create({
   baseURL: "",
@@ -12,24 +13,28 @@ const axiosInstance = axios.create({
 // Global Axios error handler
 axiosInstance.interceptors.response.use(
   (response) => response,
-  (error) => {
-    // ignore aborted request
-    if (axios.isCancel(error) || error.message?.include("aborted")) {
-      if (process.env.NODE_ENV === "development") {
-        console.warn("Axios request aborted:", error.config?.url);
-      }
-      return Promise.resolve({ data: null }); // safely ignore
-    }
-    const message =
-      error?.response?.data?.message ||
-      error?.message ||
-      "Something went wrong!";
-    console.error("Axios error:", message);
-    return Promise.reject(new Error(message));
-  },
-);
+  (
+    error: AxiosError<{
+      error?: { code?: string; details?: unknown; message?: string }
+      message?: string
+    }>,
+  ) => {
+    const payload = error.response?.data
+    const apiError = payload?.error
+    const message = apiError?.message || payload?.message || error.message || 'Something went wrong!'
+    // console.error('Axios error:', message)
 
-export default axiosInstance;
+    return Promise.reject(
+      new ApiClientError(message, {
+        code: apiError?.code,
+        details: apiError?.details,
+        status: error.response?.status,
+      }),
+    )
+  },
+)
+
+export default axiosInstance
 
 // Fetcher
 export async function fetcher<T>(
@@ -46,7 +51,7 @@ export async function fetcher<T>(
     console.error("Fetcher failed:", error);
     return {
       success: false,
-      error:
+      message:
         error?.response?.data?.error ||
         error?.message ||
         "Network or server error",
