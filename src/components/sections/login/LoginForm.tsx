@@ -5,10 +5,14 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PhoneFormValues, phoneSchema } from "@/schema/auth.schema";
 import { normalizeLocalizedDigitsAndTrim } from "@/lib/digits";
-import { useSendOTP } from "@/hooks/api/use-send-otp";
+import  { axiosInstance, endpoints } from "@/lib/axios";
+
+type SendOtpResponse = {
+  ok: true;
+  data: Record<string, never>;
+};
 
 const LoginForm = () => {
-  const sendOTP = useSendOTP();
   const phoneForm = useForm<PhoneFormValues>({
     defaultValues: { phone: "" },
     resolver: zodResolver(phoneSchema),
@@ -16,10 +20,14 @@ const LoginForm = () => {
 
   const handleSendOtp = phoneForm.handleSubmit(async (values) => {
     try {
-      await sendOTP.mutateAsync({ phone: values.phone });
+      await axiosInstance.post<SendOtpResponse>(endpoints.auth.sendOtp, {
+        phone: values.phone,
+      });
+      // setSubmittedPhone(values.phone)
+      // codeForm.reset({ code: '' })
+      toast.success(`OTP code sent to ${values.phone}`);
     } catch (error: any) {
-      // console.log(error)
-      toast.error(error);
+      console.log(error)
     }
   });
 
