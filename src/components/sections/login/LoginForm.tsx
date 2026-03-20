@@ -1,19 +1,18 @@
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Controller, useForm } from "react-hook-form";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PhoneFormValues, phoneSchema } from "@/schema/auth.schema";
 import { normalizeLocalizedDigitsAndTrim } from "@/lib/digits";
-import  { axiosInstance, endpoints } from "@/lib/axios";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { sendOtp } from "@/server/auth";
 
-type SendOtpResponse = {
-  ok: true;
-  data: Record<string, never>;
-};
+interface LoginFormProps {
+  onSetPhone: (phone: string)=>void;
+}
 
-const LoginForm = () => {
+const LoginForm = ({onSetPhone}: LoginFormProps) => {
   const phoneForm = useForm<PhoneFormValues>({
     defaultValues: { phone: "" },
     resolver: zodResolver(phoneSchema),
@@ -21,12 +20,9 @@ const LoginForm = () => {
 
   const handleSendOtp = phoneForm.handleSubmit(async (values) => {
     try {
-      await axiosInstance.post<SendOtpResponse>(endpoints.auth.sendOtp, {
-        phone: values.phone,
-      });
-      // setSubmittedPhone(values.phone)
-      // codeForm.reset({ code: '' })
-      toast.success(`OTP code sent to ${values.phone}`);
+      await sendOtp({phone: values.phone});
+      onSetPhone(values.phone)
+      toast.success(`The code sent to ${values.phone}`);
     } catch (error) {
       toast.error(getApiErrorMessage(error, 'Unable to send OTP code.'))
 

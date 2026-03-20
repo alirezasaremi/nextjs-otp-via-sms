@@ -25,7 +25,14 @@ export const LoginPageView = () => {
         </CardHeader>
 
         <CardContent className="space-y-4">
-          {!submittedPhone ? <LoginForm /> : <OTPForm />}
+          {!submittedPhone ? (
+            <LoginForm onSetPhone={(p) => setSubmittedPhone(p)} />
+          ) : (
+            <OTPForm
+              submittedPhone={submittedPhone}
+              onSetPhone={(p) => setSubmittedPhone(p)}
+            />
+          )}
         </CardContent>
       </Card>
     </main>

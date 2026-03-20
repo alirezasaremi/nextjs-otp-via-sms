@@ -10,7 +10,7 @@ export const phoneSchema = z.object({
     }),
 });
 
-const codeSchema = z.object({
+export const codeSchema = z.object({
   code: z
     .string()
     .transform((value) => normalizeLocalizedDigitsAndTrim(value))
