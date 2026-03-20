@@ -1,7 +1,15 @@
 import { INVALID_REQUEST } from "@/contants/errors";
+import { OtpStatus } from "@/generated/prisma/enums";
+import prisma from "@/lib/prisma";
 import { phoneSchema } from "@/schema/auth.schema";
-import { authConfig, consumeRateLimit, getRequestIp } from "@/server/auth";
-import { badRequest, tooManyRequests } from "@/server/http";
+import {
+  authConfig,
+  consumeRateLimit,
+  createOtpCode,
+  getOtpExpiresAt,
+  getRequestIp,
+  hashOtpCode,
+} from "@/server/auth";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function POST(req: NextRequest) {
@@ -12,7 +20,7 @@ export async function POST(req: NextRequest) {
 
     // validate request body
     if (!phone) {
-      throw badRequest("INVALID_JSON", INVALID_REQUEST);
+      return NextResponse.json({ message: INVALID_REQUEST }, { status: 400 });
     }
 
     // check the ip (for ip limitation)
@@ -41,26 +49,49 @@ export async function POST(req: NextRequest) {
         phoneIpLimit.retryAfterSeconds,
       );
 
-      // throw tooManyRequests(
-      //   "OTP_RATE_LIMITED",
-      //   `Too many requests. Try ${retryAfter} seconds.`,
-      //   {
-      //     retryAfterSeconds: retryAfter,
-      //   },
-      // );
-
       return NextResponse.json(
         { message: `Too many requests. Try ${retryAfter} seconds.` },
         { status: 429 },
       );
     }
 
-    return NextResponse.json({
-      success: true,
-      message: `OTP send to ${phone} with IP: ${ip}. 
-      Other details: {phoneLimit: ${JSON.stringify(phoneLimit)}}, {ipLimit: ${JSON.stringify(ipLimit)}}
-      , {phoneIpLimit: ${JSON.stringify(phoneIpLimit)}}`,
+    //create OTP
+    const code = createOtpCode();
+    const codeHash = hashOtpCode(phone, code);
+    const expiresAt = getOtpExpiresAt();
+
+    // save to database
+    await prisma.$transaction(async (tx) => {
+      await tx.otpRequest.updateMany({
+        data: { status: OtpStatus.EXPIRED },
+        where: { phone, status: OtpStatus.PENDING },
+      });
+
+      await tx.otpRequest.create({
+        data: {
+          codeHash,
+          expiresAt,
+          ip,
+          phone,
+          status: OtpStatus.PENDING,
+        },
+      });
     });
+
+    if (process.env.NODE_ENV !== "production") {
+      console.info(`Code (${code}) has been sent to ${phone}`);
+    }
+
+    // call sms provider
+
+    // response
+    return NextResponse.json(
+      {
+        success: true,
+        message: `Code has been sent to ${phone}`,
+      },
+      { status: 200 },
+    );
   } catch (error) {
     console.log("POST /api/auth/send-otp error: ", error);
     return NextResponse.json(

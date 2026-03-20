@@ -17,18 +17,6 @@ export class AppError extends Error {
   }
 }
 
-export function badRequest(code: string, message: string, details?: unknown): AppError {
-  return new AppError(400, code, message, details)
-}
-
-export function tooManyRequests(
-  code = 'TOO_MANY_REQUESTS',
-  message = 'Too many requests.',
-  details?: unknown,
-): AppError {
-  return new AppError(429, code, message, details)
-}
-
 export function internalServerError(
   code = "INTERNAL_SERVER_ERROR",
   message = "Sorry. An internal error occurred",

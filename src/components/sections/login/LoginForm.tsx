@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { PhoneFormValues, phoneSchema } from "@/schema/auth.schema";
 import { normalizeLocalizedDigitsAndTrim } from "@/lib/digits";
 import  { axiosInstance, endpoints } from "@/lib/axios";
+import { getApiErrorMessage } from "@/lib/api-error";
 
 type SendOtpResponse = {
   ok: true;
@@ -26,8 +27,9 @@ const LoginForm = () => {
       // setSubmittedPhone(values.phone)
       // codeForm.reset({ code: '' })
       toast.success(`OTP code sent to ${values.phone}`);
-    } catch (error: any) {
-      console.log(error)
+    } catch (error) {
+      toast.error(getApiErrorMessage(error, 'Unable to send OTP code.'))
+
     }
   });
 
